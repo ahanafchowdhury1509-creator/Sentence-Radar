@@ -15,7 +15,7 @@ DOCS = [
     "How do I track my parcel",
     "How do I contact support",
 ]
-sentece="I Love Nimu"
+
 def tokenize(text):
     return re.findall(r"[a-z]+",text.lower())
 def build_vocab(docs):
@@ -23,7 +23,7 @@ def build_vocab(docs):
     return {w:i for i,w in enumerate(words)}
 def count_mat(docs,vocab):
     mat=np.zeros((len(docs),len(vocab)))
-    for r,d in enumerate(DOCS):
+    for r,d in enumerate(docs):
         for w in tokenize(d):
              if w in vocab:
                   mat[r,vocab[w]]+=1
@@ -43,8 +43,9 @@ class Index:
         self.vocab=build_vocab(docs)
         counts=count_mat(docs,self.vocab)
         self.idf=IDF(counts) if use_idf else np.ones(len(self.vocab))
+        self.mat=Normalize(counts*self.idf)
     def search(self,query,k=3):
-        q=Normalize([query],self.vocab)*(self.idf)[0]
-        scores=self.matrix@q
-        top=np.argmax(-scores,kind="stable")[:k]
-        return (float(scores[i],self.docs[i]) for i in top)
+        q=Normalize((count_mat([query],self.vocab))*(self.idf))[0]
+        scores=self.mat @ q
+        top=np.argsort(-scores,kind="stable")[:k]
+        return [(float(scores[i]),self.docs[i]) for i in top]
